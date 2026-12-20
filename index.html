@@ -1,0 +1,1048 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101311">
+    <title>Orbit — Laboratorio de física</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #101311;
+        color: #eef1e8;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        -webkit-font-smoothing: antialiased;
+        --muted: #8d968c;
+        --line: #282e29;
+        --lime: #c9f36a;
+        --panel: #171b18;
+      }
+
+      * { box-sizing: border-box; }
+      body { margin: 0; min-width: 320px; min-height: 100vh; }
+      button, input { font: inherit; }
+      button { color: inherit; }
+
+      .app {
+        width: min(1440px, 100%);
+        min-height: 100vh;
+        margin: 0 auto;
+        padding: 25px 34px 20px;
+        display: flex;
+        flex-direction: column;
+      }
+
+      header, .toolbar, .toolbar-group, .brand, .readout, .control-heading {
+        display: flex;
+        align-items: center;
+      }
+
+      header { justify-content: space-between; padding-bottom: 25px; }
+      .brand { gap: 12px; }
+      .brand-mark {
+        width: 36px;
+        height: 36px;
+        display: grid;
+        place-items: center;
+        border: 1px solid #394330;
+        border-radius: 12px;
+        color: var(--lime);
+        background: #20271c;
+      }
+      .brand-mark svg { width: 21px; height: 21px; }
+      .brand-name { font-size: 15px; font-weight: 650; letter-spacing: -.03em; }
+      .brand-caption { margin-top: 2px; color: var(--muted); font-size: 11px; }
+      .live-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 10px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        color: #aeb7ac;
+        font-size: 11px;
+      }
+      .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 12px #c9f36670; }
+
+      .lesson-menu {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        margin-bottom: 15px;
+        padding: 1px 1px 5px;
+        scrollbar-width: thin;
+        scrollbar-color: #3a4339 transparent;
+      }
+      .lesson-button {
+        flex: 1 0 150px;
+        min-height: 48px;
+        padding: 8px 11px;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: #171b18;
+        color: #aab3a7;
+        text-align: left;
+        font-size: 10px;
+        line-height: 1.35;
+        cursor: pointer;
+      }
+      .lesson-button:hover { border-color: #46513f; color: #e5ecdf; }
+      .lesson-button[aria-current="page"] { border-color: #829c4a; background: #20271b; color: #edf4e5; }
+      .lesson-number { color: var(--lime); font-size: 9px; font-variant-numeric: tabular-nums; }
+
+      main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 17px; min-height: 500px; }
+      .stage {
+        position: relative;
+        overflow: hidden;
+        min-height: 500px;
+        border: 1px solid #292f2a;
+        border-radius: 17px;
+        background:
+          radial-gradient(ellipse at 50% 20%, #212820 0, transparent 56%),
+          #141815;
+      }
+      #world { display: block; width: 100%; height: 100%; position: absolute; inset: 0; }
+      .stage-topline {
+        position: absolute;
+        z-index: 1;
+        inset: 17px 18px auto;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        pointer-events: none;
+      }
+      .stage-label, .stage-hint {
+        color: #929b91;
+        font-size: 10px;
+        letter-spacing: .12em;
+        text-transform: uppercase;
+      }
+      .stage-label { display: flex; gap: 8px; align-items: center; }
+      .stage-label::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--lime); }
+      .stage-hint { letter-spacing: .02em; text-transform: none; }
+      .readouts {
+        position: absolute;
+        z-index: 1;
+        left: 18px;
+        bottom: 17px;
+        display: flex;
+        gap: 7px;
+        pointer-events: none;
+      }
+      .readout {
+        gap: 7px;
+        padding: 7px 10px;
+        border: 1px solid #303630;
+        border-radius: 8px;
+        background: #171c19dd;
+        color: #9da69b;
+        font-size: 10px;
+      }
+      .readout strong { color: #e3e8dd; font-weight: 550; font-variant-numeric: tabular-nums; }
+      .stage-title { color: #e5ecdf; font-size: 10px; letter-spacing: .04em; text-transform: none; }
+
+      .controls {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .card {
+        border: 1px solid var(--line);
+        border-radius: 13px;
+        padding: 16px;
+        background: var(--panel);
+      }
+      .card-title { margin: 0 0 15px; color: #e3e8dd; font-size: 12px; font-weight: 600; }
+      .button-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      .button {
+        min-height: 36px;
+        padding: 0 11px;
+        border: 1px solid #343b34;
+        border-radius: 8px;
+        background: #202521;
+        font-size: 11px;
+        cursor: pointer;
+        transition: background .15s, border-color .15s, transform .15s;
+      }
+      .button:hover { background: #292f29; border-color: #4a5447; }
+      .button:active { transform: translateY(1px); }
+      .button.primary { border-color: var(--lime); background: var(--lime); color: #1b2113; font-weight: 650; }
+      .button.primary:hover { background: #d7ff83; }
+      .button.wide { width: 100%; }
+      .control { margin-top: 17px; }
+      .control-heading { justify-content: space-between; margin-bottom: 10px; }
+      .control-heading label { color: #aeb6ab; font-size: 11px; }
+      .control-heading output { color: var(--lime); font-size: 11px; font-variant-numeric: tabular-nums; }
+      input[type="range"] {
+        display: block;
+        width: 100%;
+        height: 4px;
+        margin: 0;
+        accent-color: var(--lime);
+        cursor: pointer;
+      }
+      .range-ends { display: flex; justify-content: space-between; margin-top: 7px; color: #687168; font-size: 9px; }
+      .property-list { display: grid; gap: 13px; margin: 0; }
+      .property { display: flex; justify-content: space-between; gap: 8px; font-size: 10px; }
+      .property dt { color: var(--muted); }
+      .property dd { margin: 0; color: #d9e0d4; font-variant-numeric: tabular-nums; }
+      .engine-note { margin: 15px 0 0; padding-top: 12px; border-top: 1px solid var(--line); color: #768075; font-size: 10px; line-height: 1.6; }
+      .engine-note span { color: #b7c0b4; }
+      .lesson-copy { margin: 0; color: #9da69a; font-size: 10px; line-height: 1.65; }
+      .lesson-copy strong { color: #dfe7d8; font-weight: 550; }
+      .equation {
+        margin: 12px 0 0;
+        padding: 9px 10px;
+        border: 1px solid #2a3229;
+        border-radius: 8px;
+        background: #131713;
+        color: var(--lime);
+        font-size: 11px;
+        font-variant-numeric: tabular-nums;
+      }
+      .control-help { margin: 8px 0 0; color: #7d877b; font-size: 9px; line-height: 1.5; }
+
+      footer {
+        display: flex;
+        justify-content: space-between;
+        padding-top: 16px;
+        color: #70796f;
+        font-size: 10px;
+      }
+      footer strong { color: #a2ab9f; font-weight: 500; }
+      .key { padding: 2px 5px; border: 1px solid #383e38; border-radius: 4px; color: #b5beb1; }
+
+      @media (max-width: 760px) {
+        .app { padding: 18px 15px 14px; }
+        header { padding-bottom: 17px; }
+        .lesson-menu { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; }
+        .lesson-button { min-width: 0; }
+        main { grid-template-columns: 1fr; gap: 12px; }
+        .stage { min-height: 54vh; }
+        .controls { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
+        .card { padding: 14px; }
+        footer { gap: 10px; }
+      }
+      @media (max-width: 440px) {
+        .lesson-menu { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .stage-hint { max-width: 140px; text-align: right; line-height: 1.5; }
+        .controls { grid-template-columns: 1fr; }
+        footer { font-size: 9px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header>
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.5"/>
+              <ellipse cx="12" cy="12" rx="9" ry="4.3" transform="rotate(-32 12 12)" stroke="currentColor" stroke-width="1.2"/>
+              <circle cx="18.8" cy="7.5" r="1.2" fill="currentColor"/>
+            </svg>
+          </div>
+          <div>
+            <div class="brand-name">Orbit <span style="color:#858e83;font-weight:450">/ laboratorio</span></div>
+              <div class="brand-caption">Un pequeño mundo en movimiento</div>
+          </div>
+        </div>
+        <div class="live-badge"><span class="live-dot"></span><span id="run-status">Simulación activa</span></div>
+      </header>
+
+      <nav class="lesson-menu" id="lesson-menu" aria-label="Lecciones de física">
+        <button class="lesson-button" type="button" data-mode="gravity" aria-current="page"><span class="lesson-number">01</span><span>Gravedad y movimiento</span></button>
+        <button class="lesson-button" type="button" data-mode="forces"><span class="lesson-number">02</span><span>Fuerzas y fricción</span></button>
+        <button class="lesson-button" type="button" data-mode="collisions"><span class="lesson-number">03</span><span>Colisiones y rebotes</span></button>
+        <button class="lesson-button" type="button" data-mode="energy"><span class="lesson-number">04</span><span>Energía y movimiento</span></button>
+        <button class="lesson-button" type="button" data-mode="rotation"><span class="lesson-number">05</span><span>Rotación</span></button>
+        <button class="lesson-button" type="button" data-mode="deformation"><span class="lesson-number">06</span><span>Deformación</span></button>
+      </nav>
+
+      <main>
+        <section class="stage" aria-label="Simulación de física">
+            <canvas id="world" aria-label="Escena interactiva de física"></canvas>
+          <div class="stage-topline">
+              <div class="stage-label"><span class="stage-title" id="stage-title">Gravedad y movimiento</span></div>
+              <div class="stage-hint" id="stage-hint">Haz clic para soltar una pelota</div>
+          </div>
+          <div class="readouts" aria-live="polite">
+              <div class="readout"><span id="body-label">CUERPOS</span><strong id="body-count">00</strong></div>
+              <div class="readout"><span id="metric-label">VELOCIDAD</span><strong id="metric-value">0 px/s</strong></div>
+              <div class="readout">FPS<strong id="fps">60</strong></div>
+          </div>
+        </section>
+
+        <aside class="controls" aria-label="Controles y explicación">
+          <section class="card">
+              <h2 class="card-title">Experimento</h2>
+            <div class="button-row">
+                <button class="button primary" id="toggle-button" type="button">Pausar</button>
+                <button class="button" id="reset-button" type="button">Reiniciar</button>
+            </div>
+              <div id="mode-controls"></div>
+          </section>
+
+          <section class="card">
+              <h2 class="card-title" id="lesson-heading">¿Qué estás viendo?</h2>
+              <p class="lesson-copy" id="lesson-copy" aria-live="polite"></p>
+              <div class="equation" id="lesson-equation"></div>
+              <p class="engine-note" id="lesson-tip"></p>
+          </section>
+        </aside>
+      </main>
+
+      <footer>
+        <span>Aprender física también puede ser jugar.</span>
+        <span><span class="key">Espacio</span> pausar &nbsp;·&nbsp; <span class="key">R</span> reiniciar</span>
+      </footer>
+    </div>
+    <script>
+      (() => {
+        const canvas = document.querySelector("#world");
+        const context = canvas.getContext("2d");
+        const stage = canvas.parentElement;
+        const countLabel = document.querySelector("#body-count");
+        const fpsLabel = document.querySelector("#fps");
+        const metricLabel = document.querySelector("#metric-label");
+        const metricValue = document.querySelector("#metric-value");
+        const toggleButton = document.querySelector("#toggle-button");
+        const runStatus = document.querySelector("#run-status");
+        const modeControls = document.querySelector("#mode-controls");
+        const colors = ["#c9f36a", "#a9c5ff", "#ffad80", "#d4a9ff", "#80e0cf", "#ffd36e"];
+        const fixedStep = 1 / 120;
+        const maxBodies = 80;
+        const settings = {
+          gravity: 980,
+          restitution: 0.78,
+          appliedForce: 5,
+          friction: 0.3,
+          massRatio: 1,
+          releaseHeight: 0.85,
+          torque: 2,
+          inertia: 2.5,
+          stiffness: 8,
+          impact: 0.45,
+        };
+        const lessons = {
+          gravity: {
+            title: "Gravedad y movimiento",
+            hint: "Haz clic para soltar una pelota · arrástrala para lanzarla",
+            heading: "La gravedad acelera",
+            copy: "Al soltar una pelota, la gravedad cambia su velocidad hacia abajo. <strong>Arrastra una pelota</strong> para darle velocidad inicial y compara su trayectoria.",
+            equation: "v = v₀ + g · t",
+            tip: "Prueba: cambia la gravedad y observa cuánto tarda en llegar al suelo.",
+            metric: "VELOCIDAD",
+            controls: [
+              { key: "gravity", label: "Gravedad", min: 0, max: 1800, step: 10, unit: " px/s²", left: "Luna", right: "Alta", help: "Aceleración vertical del campo." },
+              { key: "restitution", label: "Rebote", min: 0, max: 1, step: 0.01, unit: "", left: "Sin rebote", right: "Elástico", help: "Energía que conserva al tocar el suelo." },
+            ],
+          },
+          forces: {
+            title: "Fuerzas y fricción",
+            hint: "Arrastra el bloque; cambia la fuerza aplicada",
+            heading: "Una fuerza cambia el movimiento",
+            copy: "La fuerza aplicada acelera el bloque. La fricción se opone al deslizamiento; cuando no hay movimiento, la fricción estática puede equilibrar una fuerza pequeña.",
+            equation: "ΣF = m · a  ·  F₍fricción₎ ≈ μ · N",
+            tip: "Prueba: reduce la fuerza hasta que la fricción lo detenga; luego baja μ.",
+            metric: "VELOCIDAD",
+            controls: [
+              { key: "appliedForce", label: "Fuerza aplicada", min: 0, max: 10, step: 0.1, unit: " N", left: "0 N", right: "10 N", help: "Empuja el bloque hacia la derecha." },
+              { key: "friction", label: "Coeficiente μ", min: 0, max: 0.9, step: 0.01, unit: "", left: "Sin fricción", right: "Mucha", help: "Controla la fuerza que se opone al deslizamiento." },
+            ],
+          },
+          collisions: {
+            title: "Colisiones y rebotes",
+            hint: "Observa cómo cambia la velocidad tras el choque",
+            heading: "El momento se transfiere",
+            copy: "Durante el choque, cada pelota ejerce un impulso sobre la otra. En este sistema aislado, el <strong>momento total se conserva</strong>; el rebote determina cuánta energía cinética permanece.",
+            equation: "p = m · v  ·  e = rapidez de separación / aproximación",
+            tip: "Prueba: cambia la masa de la pelota azul y compara las velocidades después del choque.",
+            metric: "REBOTE",
+            controls: [
+              { key: "restitution", label: "Elasticidad", min: 0, max: 1, step: 0.01, unit: "", left: "Inelástico", right: "Elástico", help: "e = 1 conserva la energía cinética idealmente." },
+              { key: "massRatio", label: "Masa azul / naranja", min: 0.4, max: 2.5, step: 0.05, unit: "×", left: "Más ligera", right: "Más pesada", help: "La pelota azul cambia su masa relativa." },
+            ],
+          },
+          energy: {
+            title: "Energía y movimiento",
+            hint: "La pelota baja por la rampa: energía potencial → cinética",
+            heading: "La energía se transforma",
+            copy: "Al bajar, disminuye la energía potencial gravitatoria y aumenta la energía cinética. Sin rozamiento, la suma de ambas se mantiene constante.",
+            equation: "Eₘ = Eₚ + E꜀  ·  Eₚ = mgh  ·  E꜀ = ½mv²",
+            tip: "Prueba: cambia la altura inicial. La pelota más alta llega al final con más velocidad.",
+            metric: "E. MECÁNICA",
+            controls: [
+              { key: "gravity", label: "Gravedad", min: 100, max: 1800, step: 10, unit: " px/s²", left: "Baja", right: "Alta", help: "Aceleración a lo largo de la rampa." },
+              { key: "releaseHeight", label: "Altura inicial", min: 0.25, max: 0.95, step: 0.01, unit: "", left: "Baja", right: "Alta", help: "Punto desde el que se suelta la pelota." },
+            ],
+          },
+          rotation: {
+            title: "Rotación",
+            hint: "Ajusta el par y el momento de inercia",
+            heading: "El par produce rotación",
+            copy: "Un par neto cambia la velocidad angular de un cuerpo rígido. Cuanto mayor es su momento de inercia, más cuesta acelerarlo.",
+            equation: "τ = I · α",
+            tip: "Prueba: aumenta la inercia y observa cómo tarda más en cambiar su giro.",
+            metric: "ÁNGULO",
+            controls: [
+              { key: "torque", label: "Par aplicado", min: -6, max: 6, step: 0.1, unit: " N·m", left: "↺ Antihorario", right: "Horario ↻", help: "El signo indica el sentido de giro." },
+              { key: "inertia", label: "Momento de inercia", min: 0.5, max: 8, step: 0.1, unit: " kg·m²", left: "Gira fácil", right: "Cuesta girar", help: "Más inercia significa menor aceleración angular para el mismo par." },
+            ],
+          },
+          deformation: {
+            title: "Deformación",
+            hint: "Aplica un golpe y observa cómo recupera su forma",
+            heading: "Un cuerpo elástico se deforma",
+            copy: "El golpe comprime el cuerpo; sus fuerzas elásticas lo empujan de vuelta hacia la forma original. La rigidez determina qué tan rápida es esa recuperación.",
+            equation: "F₍elástica₎ = −k · x",
+            tip: "Prueba: aplica un golpe y compara la recuperación con distintas rigideces.",
+            metric: "DEFORMACIÓN",
+            controls: [
+              { key: "impact", label: "Intensidad del golpe", min: 0.1, max: 0.8, step: 0.01, unit: "", left: "Suave", right: "Fuerte", help: "Cuánto se comprime inicialmente el cuerpo." },
+              { key: "stiffness", label: "Rigidez", min: 1, max: 16, step: 0.5, unit: "", left: "Flexible", right: "Rígido", help: "Controla la fuerza que recupera la forma inicial." },
+            ],
+          },
+        };
+        let width = 0;
+        let height = 0;
+        let pixelRatio = 1;
+        let mode = "gravity";
+        let bodies = [];
+        let energyState = { distance: 0, speed: 0 };
+        let rotationState = { angle: 0, speed: 0 };
+        let deformationState = { amount: 0, speed: 0 };
+        let paused = false;
+        let accumulator = 0;
+        let previousTime = 0;
+        let fpsFrames = 0;
+        let fpsElapsed = 0;
+        let pointerBody = null;
+        let pointerLast = null;
+
+        function resize() {
+          const bounds = stage.getBoundingClientRect();
+          pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+          width = bounds.width;
+          height = bounds.height;
+          canvas.width = Math.round(width * pixelRatio);
+          canvas.height = Math.round(height * pixelRatio);
+          context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+          for (const body of bodies) {
+            body.x = Math.min(Math.max(body.x, body.radius), width - body.radius);
+            body.y = Math.min(Math.max(body.y, body.radius), height - body.radius);
+          }
+          if (mode === "forces" && bodies[0]) bodies[0].y = height * 0.76 - bodies[0].radius;
+        }
+
+        function makeBody(x, y, radius, vx, vy, color, mass = 1) {
+          return { x, y, vx, vy, radius, mass, color };
+        }
+
+        function addBody(x = width * (0.25 + Math.random() * 0.5), y = height * 0.16) {
+          if (bodies.length >= maxBodies) bodies.shift();
+          const radius = 11 + Math.random() * 14;
+          const body = makeBody(
+            Math.max(radius, Math.min(width - radius, x)),
+            Math.max(radius + 38, Math.min(height - radius, y)),
+            radius, (Math.random() - 0.5) * 220, Math.random() * 60,
+            colors[Math.floor(Math.random() * colors.length)], radius * radius,
+          );
+          bodies.push(body);
+          updateCount();
+        }
+
+        function seedGravity() {
+          bodies = [];
+          const count = Math.min(9, Math.max(5, Math.floor(width / 105)));
+          for (let i = 0; i < count; i++) {
+            const radius = 12 + Math.random() * 12;
+            const x = width * (0.16 + 0.68 * ((i + 0.5) / count));
+            const y = height * (0.2 + Math.random() * 0.28);
+            bodies.push(makeBody(x, y, radius, (Math.random() - 0.5) * 130,
+              (Math.random() - 0.5) * 50, colors[i % colors.length], radius * radius));
+          }
+          updateCount();
+        }
+
+        function resetScene() {
+          pointerBody = null;
+          if (mode === "gravity") {
+            seedGravity();
+          } else if (mode === "forces") {
+            bodies = [makeBody(width * 0.27, height * 0.76 - 25, 25, 0, 0, "#a9c5ff", 1)];
+          } else if (mode === "collisions") {
+            const y = height * 0.53;
+            const blueRadius = 21 * Math.sqrt(settings.massRatio);
+            bodies = [
+              makeBody(width * 0.28, y, 21, 230, 0, "#ffad80", 1),
+              makeBody(width * 0.72, y, blueRadius, -165, 0, "#a9c5ff", settings.massRatio),
+            ];
+          } else if (mode === "energy") {
+            bodies = [];
+            energyState = { distance: trackLength() * (1 - settings.releaseHeight), speed: 0 };
+          } else if (mode === "rotation") {
+            bodies = [];
+            rotationState = { angle: 0, speed: 0 };
+          } else {
+            bodies = [];
+            deformationState = { amount: 0, speed: 0 };
+          }
+          updateCount();
+        }
+
+        function updateCount() {
+          const count = mode === "energy" || mode === "rotation" || mode === "deformation" ? 1 : bodies.length;
+          countLabel.textContent = String(count).padStart(2, "0");
+        }
+
+        function resolveWalls(body) {
+          if (body.x - body.radius < 0) {
+            body.x = body.radius;
+            body.vx = Math.abs(body.vx) * settings.restitution;
+          } else if (body.x + body.radius > width) {
+            body.x = width - body.radius;
+            body.vx = -Math.abs(body.vx) * settings.restitution;
+          }
+          if (body.y - body.radius < 0) {
+            body.y = body.radius;
+            body.vy = Math.abs(body.vy) * settings.restitution;
+          } else if (body.y + body.radius > height) {
+            body.y = height - body.radius;
+            body.vy = -Math.abs(body.vy) * settings.restitution;
+            if (Math.abs(body.vy) < 9) body.vy = 0;
+          }
+        }
+
+        function stepBodies(delta, useGravity = true) {
+          for (const body of bodies) {
+            if (body === pointerBody) continue;
+            if (useGravity) body.vy += settings.gravity * delta;
+            body.x += body.vx * delta;
+            body.y += body.vy * delta;
+            resolveWalls(body);
+          }
+          for (let i = 0; i < bodies.length; i++) {
+            for (let j = i + 1; j < bodies.length; j++) {
+              resolveCollision(bodies[i], bodies[j], settings.restitution);
+            }
+          }
+          for (const body of bodies) resolveWalls(body);
+        }
+
+        function resolveCollision(a, b, restitution) {
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const minDistance = a.radius + b.radius;
+          const distanceSquared = dx * dx + dy * dy;
+          if (distanceSquared >= minDistance * minDistance) return;
+
+          const distance = Math.sqrt(distanceSquared) || 0.001;
+          const nx = dx / distance;
+          const ny = dy / distance;
+          const overlap = minDistance - distance;
+          const inverseA = 1 / a.mass;
+          const inverseB = 1 / b.mass;
+          const inverseTotal = inverseA + inverseB;
+          const separation = Math.max(overlap - 0.01, 0) * 0.82 / inverseTotal;
+          a.x -= nx * separation * inverseA;
+          a.y -= ny * separation * inverseA;
+          b.x += nx * separation * inverseB;
+          b.y += ny * separation * inverseB;
+
+          const relativeVelocity = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+          if (relativeVelocity > 0) return;
+          const impulse = -(1 + restitution) * relativeVelocity / inverseTotal;
+          a.vx -= impulse * inverseA * nx;
+          a.vy -= impulse * inverseA * ny;
+          b.vx += impulse * inverseB * nx;
+          b.vy += impulse * inverseB * ny;
+        }
+
+        function trackGeometry() {
+          return {
+            startX: width * 0.14,
+            startY: height * 0.24,
+            endX: width * 0.86,
+            endY: height * 0.72,
+          };
+        }
+
+        function trackLength() {
+          const track = trackGeometry();
+          return Math.hypot(track.endX - track.startX, track.endY - track.startY);
+        }
+
+        function step(delta) {
+          if (mode === "gravity") {
+            stepBodies(delta);
+          } else if (mode === "forces") {
+            const body = bodies[0];
+            if (!body) return;
+            const frictionAcceleration = settings.friction * settings.gravity * 0.45;
+            const driveAcceleration = settings.appliedForce * 90;
+            let acceleration = 0;
+            if (Math.abs(body.vx) > 0.1) {
+              acceleration = driveAcceleration - Math.sign(body.vx) * frictionAcceleration;
+            } else if (Math.abs(driveAcceleration) > frictionAcceleration) {
+              acceleration = driveAcceleration - Math.sign(driveAcceleration) * frictionAcceleration;
+            }
+            body.vx += acceleration * delta;
+            if (Math.abs(body.vx) < 0.2 && Math.abs(acceleration) < 1) body.vx = 0;
+            body.x += body.vx * delta;
+            const floor = height * 0.76;
+            body.y = floor - body.radius;
+            if (body.x < body.radius + 10) {
+              body.x = body.radius + 10;
+              body.vx = Math.max(0, body.vx);
+            } else if (body.x > width - body.radius - 10) {
+              body.x = width - body.radius - 10;
+              body.vx = Math.min(0, body.vx);
+            }
+          } else if (mode === "collisions") {
+            stepBodies(delta, false);
+          } else if (mode === "energy") {
+            const track = trackGeometry();
+            const dx = track.endX - track.startX;
+            const dy = track.endY - track.startY;
+            const length = Math.hypot(dx, dy);
+            const acceleration = settings.gravity * dy / length;
+            energyState.speed += acceleration * delta;
+            energyState.distance += energyState.speed * delta;
+            if (energyState.distance >= length) {
+              energyState.distance = length;
+              energyState.speed = -Math.abs(energyState.speed);
+            } else if (energyState.distance <= 0) {
+              energyState.distance = 0;
+              energyState.speed = Math.abs(energyState.speed);
+            }
+          } else if (mode === "rotation") {
+            rotationState.speed += settings.torque / settings.inertia * delta;
+            rotationState.speed *= Math.exp(-0.28 * delta);
+            rotationState.angle += rotationState.speed * delta;
+          } else if (mode === "deformation") {
+            const restoringAcceleration = -settings.stiffness * deformationState.amount * 1.2;
+            deformationState.speed += restoringAcceleration * delta;
+            deformationState.speed *= Math.exp(-0.9 * delta);
+            deformationState.amount += deformationState.speed * delta;
+            deformationState.amount = Math.max(-0.5, Math.min(0.8, deformationState.amount));
+          }
+        }
+
+        function drawGrid() {
+          context.save();
+          context.strokeStyle = "#252c26";
+          context.lineWidth = 1;
+          context.beginPath();
+          for (let x = 24; x < width; x += 32) {
+            for (let y = 55; y < height; y += 32) {
+              context.moveTo(x, y);
+              context.lineTo(x + 1, y + 1);
+            }
+          }
+          context.stroke();
+          context.restore();
+        }
+
+        function drawBody(body) {
+          const glow = context.createRadialGradient(
+            body.x - body.radius * 0.3, body.y - body.radius * 0.38, 1,
+            body.x, body.y, body.radius * 1.3,
+          );
+          glow.addColorStop(0, "#ffffff66");
+          glow.addColorStop(0.35, body.color);
+          glow.addColorStop(1, `${body.color}b8`);
+          context.beginPath();
+          context.arc(body.x, body.y, body.radius, 0, Math.PI * 2);
+          context.fillStyle = glow;
+          context.shadowColor = `${body.color}55`;
+          context.shadowBlur = 17;
+          context.fill();
+          context.shadowBlur = 0;
+          context.beginPath();
+          context.arc(body.x, body.y, body.radius * 0.7, Math.PI * 1.05, Math.PI * 1.65);
+          context.strokeStyle = "#ffffff4a";
+          context.lineWidth = 1.2;
+          context.stroke();
+        }
+
+        function drawArrow(x1, y1, x2, y2, color, label) {
+          const angle = Math.atan2(y2 - y1, x2 - x1);
+          context.save();
+          context.strokeStyle = color;
+          context.fillStyle = color;
+          context.lineWidth = 2;
+          context.beginPath();
+          context.moveTo(x1, y1);
+          context.lineTo(x2, y2);
+          context.stroke();
+          context.beginPath();
+          context.moveTo(x2, y2);
+          context.lineTo(x2 - 8 * Math.cos(angle - 0.45), y2 - 8 * Math.sin(angle - 0.45));
+          context.lineTo(x2 - 8 * Math.cos(angle + 0.45), y2 - 8 * Math.sin(angle + 0.45));
+          context.closePath();
+          context.fill();
+          context.font = "11px system-ui, sans-serif";
+          context.fillText(label, x2 + 5, y2 - 7);
+          context.restore();
+        }
+
+        function drawForces() {
+          const body = bodies[0];
+          if (!body) return;
+          const floor = height * 0.76;
+          context.strokeStyle = "#667264";
+          context.lineWidth = 2;
+          context.beginPath();
+          context.moveTo(24, floor);
+          context.lineTo(width - 24, floor);
+          context.stroke();
+          context.fillStyle = "#667264";
+          for (let x = 32; x < width - 24; x += 18) {
+            context.beginPath();
+            context.moveTo(x, floor + 1);
+            context.lineTo(x - 6, floor + 8);
+            context.lineTo(x + 2, floor + 8);
+            context.fill();
+          }
+          const left = body.x - body.radius;
+          const top = body.y - body.radius;
+          context.fillStyle = "#a9c5ff";
+          context.strokeStyle = "#d8e4ff";
+          context.lineWidth = 1.5;
+          context.fillRect(left, top, body.radius * 2, body.radius * 2);
+          context.strokeRect(left, top, body.radius * 2, body.radius * 2);
+          drawArrow(body.x, body.y - 7, body.x + 40 + settings.appliedForce * 5, body.y - 7, "#c9f36a", "F");
+          if (Math.abs(body.vx) > 1 || settings.friction > 0) {
+            const direction = Math.abs(body.vx) > 1 ? -Math.sign(body.vx) : -1;
+            drawArrow(body.x, body.y + 10, body.x + direction * 34, body.y + 10, "#ffad80", "fricción");
+          }
+          context.fillStyle = "#8d968c";
+          context.font = "10px system-ui, sans-serif";
+          context.fillText("superficie horizontal", 28, floor + 24);
+        }
+
+        function drawEnergy() {
+          const track = trackGeometry();
+          const dx = track.endX - track.startX;
+          const dy = track.endY - track.startY;
+          const length = Math.hypot(dx, dy);
+          context.lineWidth = 12;
+          context.lineCap = "round";
+          context.strokeStyle = "#394336";
+          context.beginPath();
+          context.moveTo(track.startX, track.startY);
+          context.lineTo(track.endX, track.endY);
+          context.stroke();
+          context.lineWidth = 2;
+          context.strokeStyle = "#c9f36a";
+          context.beginPath();
+          context.moveTo(track.startX, track.startY);
+          context.lineTo(track.endX, track.endY);
+          context.stroke();
+          context.fillStyle = "#9ca797";
+          context.font = "10px system-ui, sans-serif";
+          context.fillText("inicio", track.startX - 10, track.startY - 20);
+          context.fillText("final", track.endX - 8, track.endY + 27);
+          const ratio = Math.min(energyState.distance / length, 1);
+          const x = track.startX + dx * ratio;
+          const y = track.startY + dy * ratio;
+          drawBody({ x, y, radius: 18, color: "#c9f36a" });
+
+          const currentHeight = Math.max(0, track.endY - y);
+          const potential = settings.gravity * currentHeight;
+          const kinetic = 0.5 * energyState.speed * energyState.speed;
+          const total = Math.max(settings.gravity * dy * settings.releaseHeight, 1);
+          drawEnergyBar("Potencial", potential, total, 0.24 * width, 0.16 * height, "#a9c5ff");
+          drawEnergyBar("Cinética", kinetic, total, 0.24 * width, 0.16 * height + 43, "#c9f36a");
+          metricValue.textContent = `${Math.round(potential + kinetic)} px²/s²`;
+        }
+
+        function drawEnergyBar(label, value, total, x, y, color) {
+          const barWidth = Math.min(150, width * 0.23);
+          context.fillStyle = "#8d968c";
+          context.font = "10px system-ui, sans-serif";
+          context.fillText(label, x, y);
+          context.fillStyle = "#2c342c";
+          context.fillRect(x, y + 8, barWidth, 5);
+          context.fillStyle = color;
+          context.fillRect(x, y + 8, barWidth * Math.max(0, Math.min(value / total, 1)), 5);
+        }
+
+        function drawRotation() {
+          const x = width * 0.5;
+          const y = height * 0.52;
+          const base = 62;
+          context.save();
+          context.translate(x, y);
+          context.rotate(rotationState.angle);
+          context.beginPath();
+          context.rect(-base, -base, base * 2, base * 2);
+          context.closePath();
+          context.fillStyle = "#a9c5ff";
+          context.strokeStyle = "#dce8ff";
+          context.lineWidth = 2;
+          context.shadowColor = "#a9c5ff55";
+          context.shadowBlur = 20;
+          context.fill();
+          context.shadowBlur = 0;
+          context.stroke();
+          context.beginPath();
+          context.moveTo(0, 0);
+          context.lineTo(base * 0.72, 0);
+          context.strokeStyle = "#223047";
+          context.lineWidth = 3;
+          context.stroke();
+          context.beginPath();
+          context.arc(base * 0.72, 0, 5, 0, Math.PI * 2);
+          context.fillStyle = "#c9f36a";
+          context.fill();
+          context.restore();
+
+          context.strokeStyle = "#c9f36a";
+          context.lineWidth = 1.5;
+          context.beginPath();
+          context.arc(x, y, base + 27, -0.75, 0.75);
+          context.stroke();
+          context.fillStyle = "#c9f36a";
+          context.beginPath();
+          context.arc(x + Math.cos(0.75) * (base + 27), y + Math.sin(0.75) * (base + 27), 3, 0, Math.PI * 2);
+          context.fill();
+          context.fillStyle = "#9da69a";
+          context.font = "10px system-ui, sans-serif";
+          context.fillText("cuerpo rígido · eje central", x - 72, y + base + 56);
+          metricValue.textContent = `${Math.round(rotationState.angle * 180 / Math.PI)}°`;
+        }
+
+        function drawDeformation() {
+          const x = width * 0.5;
+          const y = height * 0.52;
+          const radius = 65;
+          const stretch = 1 + deformationState.amount;
+          const squash = 1 / stretch;
+
+          context.save();
+          context.setLineDash([4, 5]);
+          context.strokeStyle = "#687365";
+          context.lineWidth = 1;
+          context.beginPath();
+          context.arc(x, y, radius, 0, Math.PI * 2);
+          context.stroke();
+          context.setLineDash([]);
+
+          const fill = context.createRadialGradient(x - 20, y - 25, 4, x, y, radius * stretch);
+          fill.addColorStop(0, "#ffffff66");
+          fill.addColorStop(0.35, "#ffbd91");
+          fill.addColorStop(1, "#e78967");
+          context.beginPath();
+          context.ellipse(x, y, radius * stretch, radius * squash, 0, 0, Math.PI * 2);
+          context.fillStyle = fill;
+          context.strokeStyle = "#ffe1ca";
+          context.lineWidth = 2;
+          context.shadowColor = "#ffad8055";
+          context.shadowBlur = 20;
+          context.fill();
+          context.shadowBlur = 0;
+          context.stroke();
+          context.restore();
+
+          context.strokeStyle = "#553b32";
+          context.lineWidth = 2;
+          context.beginPath();
+          context.moveTo(x - radius * stretch * 0.72, y);
+          context.lineTo(x + radius * stretch * 0.72, y);
+          context.moveTo(x, y - radius * squash * 0.72);
+          context.lineTo(x, y + radius * squash * 0.72);
+          context.stroke();
+          drawArrow(x, y - radius - 36, x, y - radius - 8, "#c9f36a", "golpe");
+          context.fillStyle = "#9da69a";
+          context.font = "10px system-ui, sans-serif";
+          context.textAlign = "center";
+          context.fillText("línea discontinua: forma original", x, y + radius + 34);
+          context.fillText("el golpe estira y comprime el cuerpo", x, y + radius + 50);
+          context.textAlign = "start";
+          metricValue.textContent = `${Math.round(Math.abs(deformationState.amount) * 100)} %`;
+        }
+
+        function draw() {
+          context.clearRect(0, 0, width, height);
+          drawGrid();
+          if (mode === "forces") drawForces();
+          else if (mode === "energy") drawEnergy();
+          else if (mode === "rotation") drawRotation();
+          else if (mode === "deformation") drawDeformation();
+          else for (const body of bodies) drawBody(body);
+          if (mode === "gravity") {
+            const speed = bodies.length
+              ? Math.hypot(bodies[0].vx, bodies[0].vy)
+              : 0;
+            metricValue.textContent = `${Math.round(speed)} px/s`;
+          } else if (mode === "forces") {
+            metricValue.textContent = `${Math.round(Math.abs(bodies[0]?.vx || 0))} px/s`;
+          } else if (mode === "collisions") {
+            metricValue.textContent = settings.restitution.toFixed(2);
+          }
+        }
+
+        function frame(time) {
+          if (!previousTime) previousTime = time;
+          const delta = Math.min((time - previousTime) / 1000, 0.05);
+          previousTime = time;
+          fpsFrames++;
+          fpsElapsed += delta;
+          if (fpsElapsed >= 0.5) {
+            fpsLabel.textContent = String(Math.round(fpsFrames / fpsElapsed));
+            fpsFrames = 0;
+            fpsElapsed = 0;
+          }
+          if (!paused) {
+            accumulator = Math.min(accumulator + delta, fixedStep * 8);
+            while (accumulator >= fixedStep) {
+              step(fixedStep);
+              accumulator -= fixedStep;
+            }
+          }
+          draw();
+          requestAnimationFrame(frame);
+        }
+
+        function pointerPosition(event) {
+          const bounds = canvas.getBoundingClientRect();
+          return { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
+        }
+
+        function formatSetting(control, value) {
+          if (control.key === "appliedForce") return `${Number(value).toFixed(1)} N`;
+          if (control.key === "releaseHeight") return `${Math.round(Number(value) * 100)} %`;
+          if (control.key === "impact") return `${Math.round(Number(value) * 100)} %`;
+          if (control.key === "inertia") return `${Number(value).toFixed(1)} kg·m²`;
+          if (control.key === "stiffness") return Number(value).toFixed(1);
+          if (control.key === "massRatio") return `${Number(value).toFixed(2)}×`;
+          if (control.key === "restitution") return Number(value).toFixed(2);
+          if (control.key === "torque") return `${Number(value).toFixed(1)} N·m`;
+          if (control.key === "friction") return Number(value).toFixed(2);
+          return `${Math.round(Number(value))}${control.unit || ""}`;
+        }
+
+        function renderControls() {
+          const lesson = lessons[mode];
+          modeControls.innerHTML = lesson.controls.map((control) => `
+            <div class="control">
+              <div class="control-heading">
+                <label for="setting-${control.key}">${control.label}</label>
+                <output id="output-${control.key}" for="setting-${control.key}">${formatSetting(control, settings[control.key])}</output>
+              </div>
+              <input id="setting-${control.key}" type="range" data-setting="${control.key}"
+                min="${control.min}" max="${control.max}" step="${control.step}" value="${settings[control.key]}">
+              <div class="range-ends"><span>${control.left}</span><span>${control.right}</span></div>
+              <p class="control-help">${control.help}</p>
+            </div>
+          `).join("") + (mode === "deformation"
+            ? '<button class="button wide" id="hit-button" type="button" style="margin-top:14px">Aplicar golpe</button>'
+            : "");
+        }
+
+        function updateLesson() {
+          const lesson = lessons[mode];
+          document.querySelector("#stage-title").textContent = lesson.title;
+          document.querySelector("#stage-hint").textContent = lesson.hint;
+          document.querySelector("#lesson-heading").textContent = lesson.heading;
+          document.querySelector("#lesson-copy").innerHTML = lesson.copy;
+          document.querySelector("#lesson-equation").textContent = lesson.equation;
+          document.querySelector("#lesson-tip").innerHTML = `<span>Prueba:</span> ${lesson.tip.replace(/^Prueba:\s*/, "")}`;
+          metricLabel.textContent = lesson.metric;
+          document.querySelectorAll(".lesson-button").forEach((button) => {
+            if (button.dataset.mode === mode) button.setAttribute("aria-current", "page");
+            else button.removeAttribute("aria-current");
+          });
+          renderControls();
+        }
+
+        function setMode(nextMode) {
+          mode = nextMode;
+          paused = false;
+          toggleButton.textContent = "Pausar";
+          runStatus.textContent = "Simulación activa";
+          updateLesson();
+          resetScene();
+        }
+
+        canvas.addEventListener("pointerdown", (event) => {
+          const point = pointerPosition(event);
+          pointerBody = [...bodies].reverse().find((body) =>
+            (body.x - point.x) ** 2 + (body.y - point.y) ** 2 <= body.radius ** 2,
+          ) || null;
+          pointerLast = point;
+          canvas.setPointerCapture(event.pointerId);
+          if (!pointerBody && mode === "gravity") addBody(point.x, point.y);
+        });
+        canvas.addEventListener("pointermove", (event) => {
+          if (!pointerBody) return;
+          const point = pointerPosition(event);
+          pointerBody.x = Math.max(pointerBody.radius, Math.min(width - pointerBody.radius, point.x));
+          pointerBody.y = Math.max(pointerBody.radius, Math.min(height - pointerBody.radius, point.y));
+          if (pointerLast) {
+            pointerBody.vx = (point.x - pointerLast.x) * 18;
+            pointerBody.vy = (point.y - pointerLast.y) * 18;
+          }
+          pointerLast = point;
+        });
+        const releasePointer = () => { pointerBody = null; pointerLast = null; };
+        canvas.addEventListener("pointerup", releasePointer);
+        canvas.addEventListener("pointercancel", releasePointer);
+
+        toggleButton.addEventListener("click", () => {
+          paused = !paused;
+          toggleButton.textContent = paused ? "Continuar" : "Pausar";
+          runStatus.textContent = paused ? "Simulación pausada" : "Simulación activa";
+        });
+        document.querySelector("#reset-button").addEventListener("click", resetScene);
+        document.querySelector("#lesson-menu").addEventListener("click", (event) => {
+          const button = event.target.closest("[data-mode]");
+          if (button) setMode(button.dataset.mode);
+        });
+        modeControls.addEventListener("input", (event) => {
+          const input = event.target.closest("[data-setting]");
+          if (!input) return;
+          const key = input.dataset.setting;
+          const value = Number(input.value);
+          settings[key] = value;
+          const control = lessons[mode].controls.find((item) => item.key === key);
+          document.querySelector(`#output-${key}`).textContent = formatSetting(control, value);
+          if (mode === "collisions" && key === "massRatio") {
+            const blue = bodies[1];
+            if (blue) {
+              blue.mass = value;
+              blue.radius = 21 * Math.sqrt(value);
+            }
+          }
+          if (mode === "energy" && key === "releaseHeight") resetScene();
+        });
+        modeControls.addEventListener("click", (event) => {
+          if (event.target.closest("#hit-button")) {
+            deformationState.amount = settings.impact;
+            deformationState.speed = 0;
+          }
+        });
+        document.addEventListener("keydown", (event) => {
+          if (event.code === "Space" && !event.repeat) {
+            event.preventDefault();
+            toggleButton.click();
+          } else if (event.key.toLowerCase() === "r") {
+            resetScene();
+          }
+        });
+        window.addEventListener("resize", resize);
+        resize();
+        updateLesson();
+        resetScene();
+        requestAnimationFrame(frame);
+      })();
+    </script>
+  </body>
+</html>

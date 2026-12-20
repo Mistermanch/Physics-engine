@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - main
-      - mistermanch-web-physics-engine
   workflow_dispatch:
 
 permissions:
